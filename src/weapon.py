@@ -1,11 +1,8 @@
-import pygame
 from pathlib import Path
 
-from .settings import (
-    PLAYER_ATTACK_RANGE,
-    PLAYER_ATTACK_COOLDOWN,
-    PLAYER_ATTACK_DAMAGE
-)
+import pygame
+
+from .settings import PLAYER_ATTACK_COOLDOWN, PLAYER_ATTACK_DAMAGE, PLAYER_ATTACK_RANGE
 
 
 class Weapon:
@@ -16,19 +13,14 @@ class Weapon:
         self.frame_duration = 60
 
         self.weapon_folder = (
-            Path(__file__).resolve().parent.parent
-            / "assets"
-            / "images"
-            / "weapon"
+            Path(__file__).resolve().parent.parent / "assets" / "images" / "weapon"
         )
 
-        self.gun_image = self.load_image(
-            "phgun.png", 62, 42, False
-        )
+        self.gun_image = self.load_image("phgun.png", 62, 42, False)
 
         self.shot_frames = [
             self.load_image("shot1.png", 150, 65),
-            self.load_image("shot2.png", 150, 65)
+            self.load_image("shot2.png", 150, 65),
         ]
 
     def load_image(self, filename, width, height, crop=True):
@@ -43,14 +35,11 @@ class Weapon:
                 if bounds.width > 0 and bounds.height > 0:
                     image = image.subsurface(bounds).copy()
 
-            scale = min(
-                width / image.get_width(),
-                height / image.get_height()
-            )
+            scale = min(width / image.get_width(), height / image.get_height())
 
             new_size = (
                 max(1, int(image.get_width() * scale)),
-                max(1, int(image.get_height() * scale))
+                max(1, int(image.get_height() * scale)),
             )
 
             if crop:
@@ -59,7 +48,6 @@ class Weapon:
             return pygame.transform.smoothscale(image, new_size)
 
         except (pygame.error, FileNotFoundError):
-            print(f"Не удалось загрузить {filename}")
             return None
 
     def shoot(self, player, enemies, now, obstacles=None):
@@ -68,11 +56,7 @@ class Weapon:
 
         self.last_shot = now
 
-        start_x = (
-            player.rect.right
-            if player.direction == 1
-            else player.rect.left
-        )
+        start_x = player.rect.right if player.direction == 1 else player.rect.left
 
         end_x = (
             start_x + PLAYER_ATTACK_RANGE
@@ -83,27 +67,26 @@ class Weapon:
         beam_y = player.rect.y + 28
 
         beam_rect = pygame.Rect(
-            min(start_x, end_x),
-            beam_y - 8,
-            PLAYER_ATTACK_RANGE,
-            16
+            min(start_x, end_x), beam_y - 8, PLAYER_ATTACK_RANGE, 16
         )
 
-        self.beams.append({
-            "start": (start_x, beam_y),
-            "end": (end_x, beam_y),
-            "direction": player.direction,
-            "time": now
-        })
+        self.beams.append(
+            {
+                "start": (start_x, beam_y),
+                "end": (end_x, beam_y),
+                "direction": player.direction,
+                "time": now,
+            }
+        )
 
         for enemy in enemies:
-            if enemy.alive and beam_rect.colliderect(enemy.rect):
+            if enemy.is_alive and beam_rect.colliderect(enemy.rect):
                 enemy.take_damage(PLAYER_ATTACK_DAMAGE)
 
         if obstacles:
             for obstacle in obstacles:
                 if (
-                    obstacle.alive
+                    obstacle.is_alive
                     and obstacle.destructible
                     and beam_rect.colliderect(obstacle.rect)
                 ):
@@ -113,8 +96,7 @@ class Weapon:
 
     def update(self, now):
         self.beams = [
-            beam for beam in self.beams
-            if now - beam["time"] < self.beam_duration
+            beam for beam in self.beams if now - beam["time"] < self.beam_duration
         ]
 
     def draw(self, screen, camera_x, now):
@@ -124,9 +106,7 @@ class Weapon:
             if elapsed >= self.beam_duration:
                 continue
 
-            frame_index = (
-                elapsed // self.frame_duration
-            ) % 2
+            frame_index = (elapsed // self.frame_duration) % 2
 
             image = self.shot_frames[frame_index]
 
@@ -136,9 +116,7 @@ class Weapon:
             direction = beam["direction"]
 
             if direction == -1:
-                image = pygame.transform.flip(
-                    image, True, False
-                )
+                image = pygame.transform.flip(image, True, False)
 
             progress = elapsed / self.beam_duration
 
@@ -162,18 +140,11 @@ class Weapon:
         gun_image = self.gun_image
 
         if player.direction == -1:
-            gun_image = pygame.transform.flip(
-                gun_image, True, False
-            )
+            gun_image = pygame.transform.flip(gun_image, True, False)
 
         gun_width = gun_image.get_width()
 
-        gun_x = (
-            player.rect.centerx
-            - camera_x
-            - gun_width // 2
-            + player.direction * 28
-        )
+        gun_x = player.rect.centerx - camera_x - gun_width // 2 + player.direction * 28
 
         gun_y = player.rect.y + 8
 

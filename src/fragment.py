@@ -1,18 +1,18 @@
-
 import math
 from pathlib import Path
 
 import pygame
 
 
-class PortalFragment:
+class PortalFragment(pygame.sprite.Sprite):
     IMAGE_SIZE = 52
     _images = {}
 
     def __init__(self, x, y, number):
+        super().__init__()
         self.rect = pygame.Rect(x, y, 26, 32)
         self.number = number
-        self.alive = True
+        self.is_alive = True
 
         self.float_offset = 0
         self.float_direction = 1
@@ -26,21 +26,14 @@ class PortalFragment:
             project_dir = Path(__file__).resolve().parent.parent
 
             image_path = (
-                project_dir
-                / "assets"
-                / "images"
-                / "crystals"
-                / f"gem{number}.png"
+                project_dir / "assets" / "images" / "crystals" / f"gem{number}.png"
             )
 
             try:
-                image = pygame.image.load(
-                    str(image_path)
-                ).convert_alpha()
+                image = pygame.image.load(str(image_path)).convert_alpha()
 
                 image = pygame.transform.smoothscale(
-                    image,
-                    (cls.IMAGE_SIZE, cls.IMAGE_SIZE)
+                    image, (cls.IMAGE_SIZE, cls.IMAGE_SIZE)
                 )
 
                 cls._images[number] = image
@@ -60,14 +53,14 @@ class PortalFragment:
             self.float_direction = 1
 
     def collect(self, character):
-        if self.alive and self.rect.colliderect(character.rect):
-            self.alive = False
+        if self.is_alive and self.rect.colliderect(character.rect):
+            self.is_alive = False
             return True
 
         return False
 
     def draw(self, screen, camera_x):
-        if not self.alive:
+        if not self.is_alive:
             return
 
         x = self.rect.centerx - camera_x
@@ -79,27 +72,19 @@ class PortalFragment:
 
         glow_size = radius * 2 + 4
 
-        glow = pygame.Surface(
-            (glow_size, glow_size),
-            pygame.SRCALPHA
-        )
+        glow = pygame.Surface((glow_size, glow_size), pygame.SRCALPHA)
 
         pygame.draw.circle(
             glow,
             (100, 180, 255, 45 + int(pulse * 35)),
             (glow_size // 2, glow_size // 2),
-            radius
+            radius,
         )
 
-        screen.blit(
-            glow,
-            (x - glow_size // 2, y - glow_size // 2)
-        )
+        screen.blit(glow, (x - glow_size // 2, y - glow_size // 2))
 
         if self.image:
-            image_rect = self.image.get_rect(
-                center=(x, y)
-            )
+            image_rect = self.image.get_rect(center=(x, y))
 
             screen.blit(self.image, image_rect)
 
@@ -110,11 +95,7 @@ class PortalFragment:
                 (x + 8, y + 11),
                 (x, y + 17),
                 (x - 8, y + 11),
-                (x - 12, y - 5)
+                (x - 12, y - 5),
             ]
 
-            pygame.draw.polygon(
-                screen,
-                (65, 175, 255),
-                points
-            )
+            pygame.draw.polygon(screen, (65, 175, 255), points)

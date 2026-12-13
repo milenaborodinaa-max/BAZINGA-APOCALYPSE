@@ -1,27 +1,24 @@
-
 import pygame
 
+from .animation import Animation
 from .settings import (
-    PLAYER_WIDTH,
-    PLAYER_HEIGHT,
-    PLAYER_SPEED,
-    PLAYER_JUMP_SPEED,
     GRAVITY,
+    IMAGES_DIR,
     MAX_FALL_SPEED,
-    PLAYER_MAX_HP,
+    PLAYER_HEIGHT,
     PLAYER_INVULNERABLE_TIME,
+    PLAYER_JUMP_SPEED,
+    PLAYER_MAX_HP,
+    PLAYER_SPEED,
+    PLAYER_WIDTH,
     WORLD_WIDTH,
-    IMAGES_DIR
 )
 
-from .animation import Animation
 
-
-class Player:
+class Player(pygame.sprite.Sprite):
     def __init__(self, x, y):
-        self.rect = pygame.Rect(
-            x, y, PLAYER_WIDTH, PLAYER_HEIGHT
-        )
+        super().__init__()
+        self.rect = pygame.Rect(x, y, PLAYER_WIDTH, PLAYER_HEIGHT)
 
         self.hp = PLAYER_MAX_HP
         self.max_hp = PLAYER_MAX_HP
@@ -41,12 +38,9 @@ class Player:
 
         self.animation = Animation(
             leonard_dir / "lnerd.idle.png",
-            [
-                leonard_dir / "lnerd.walk1.png",
-                leonard_dir / "lnerd.walk2.png"
-            ],
+            [leonard_dir / "lnerd.walk1.png", leonard_dir / "lnerd.walk2.png"],
             frame_speed=160,
-            sprite_height=76
+            sprite_height=76,
         )
 
     def update(self, keys):
@@ -67,23 +61,14 @@ class Player:
 
         self.rect.x += dx
 
-        self.rect.x = max(
-            0,
-            min(self.rect.x, WORLD_WIDTH - PLAYER_WIDTH)
-        )
+        self.rect.x = max(0, min(self.rect.x, WORLD_WIDTH - PLAYER_WIDTH))
 
         if self.on_ground:
             self.coyote_until = now + self.coyote_time
 
-        can_jump = (
-            self.on_ground
-            or now <= self.coyote_until
-        )
+        can_jump = self.on_ground or now <= self.coyote_until
 
-        if (
-            self.jump_buffer_until > 0
-            and now <= self.jump_buffer_until
-        ):
+        if self.jump_buffer_until > 0 and now <= self.jump_buffer_until:
             if can_jump:
                 self.velocity_y = PLAYER_JUMP_SPEED
                 self.on_ground = False
@@ -95,19 +80,14 @@ class Player:
             self.jump_buffer_until = 0
 
         self.velocity_y += GRAVITY
-        self.velocity_y = min(
-            self.velocity_y,
-            MAX_FALL_SPEED
-        )
+        self.velocity_y = min(self.velocity_y, MAX_FALL_SPEED)
 
         self.rect.y += int(self.velocity_y)
 
         self.animation.update(self.moving)
 
     def jump(self):
-        self.jump_buffer_until = (
-            pygame.time.get_ticks() + self.jump_buffer_time
-        )
+        self.jump_buffer_until = pygame.time.get_ticks() + self.jump_buffer_time
 
     def take_damage(self, damage, now):
         if now - self.last_damage < PLAYER_INVULNERABLE_TIME:
@@ -123,21 +103,10 @@ class Player:
         x = self.rect.centerx - camera_x - width // 2
         y = self.rect.top - 24
 
-        pygame.draw.rect(
-            screen,
-            (30, 30, 30),
-            (x, y, width, height)
-        )
+        pygame.draw.rect(screen, (30, 30, 30), (x, y, width, height))
 
         pygame.draw.rect(
-            screen,
-            (65, 205, 90),
-            (
-                x,
-                y,
-                int(width * self.hp / self.max_hp),
-                height
-            )
+            screen, (65, 205, 90), (x, y, int(width * self.hp / self.max_hp), height)
         )
 
     def draw(self, screen, camera_x):
@@ -150,15 +119,9 @@ class Player:
         image = self.animation.get_image(self.moving)
 
         if self.direction == -1:
-            image = pygame.transform.flip(
-                image, True, False
-            )
+            image = pygame.transform.flip(image, True, False)
 
-        x = (
-            self.rect.centerx
-            - camera_x
-            - image.get_width() // 2
-        )
+        x = self.rect.centerx - camera_x - image.get_width() // 2
 
         y = self.rect.bottom - image.get_height()
 

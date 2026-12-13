@@ -1,19 +1,20 @@
-
-import pygame
 from pathlib import Path
 
-from .settings import (
-    GROUND_Y,
-    WORLD_WIDTH,
-    PLAYER_INVULNERABLE_TIME,
-    GRAVITY,
-    MAX_FALL_SPEED
-)
+import pygame
+
 from .animation import Animation
+from .settings import (
+    GRAVITY,
+    GROUND_Y,
+    MAX_FALL_SPEED,
+    PLAYER_INVULNERABLE_TIME,
+    WORLD_WIDTH,
+)
 
 
-class Companion:
+class Companion(pygame.sprite.Sprite):
     def __init__(self, x, name, color, index):
+        super().__init__()
         self.name = name
         self.color = color
         self.index = index
@@ -56,12 +57,9 @@ class Companion:
 
             self.animation = Animation(
                 penny_dir / "penny.idle.png",
-                [
-                    penny_dir / "penny.walk1.png",
-                    penny_dir / "penny.walk2.png"
-                ],
+                [penny_dir / "penny.walk1.png", penny_dir / "penny.walk2.png"],
                 frame_speed=160,
-                sprite_height=76
+                sprite_height=76,
             )
 
         elif name.lower() in ("шэлдон", "шелдон", "sheldon"):
@@ -69,12 +67,9 @@ class Companion:
 
             self.animation = Animation(
                 sheldon_dir / "sheldon.idle.png",
-                [
-                    sheldon_dir / "sheldon.walk1.png",
-                    sheldon_dir / "sheldon.walk2.png"
-                ],
+                [sheldon_dir / "sheldon.walk1.png", sheldon_dir / "sheldon.walk2.png"],
                 frame_speed=160,
-                sprite_height=76
+                sprite_height=76,
             )
 
     def take_damage(self, damage, now):
@@ -91,34 +86,23 @@ class Companion:
                 self.last_regen = now
 
     def jump(self, now):
-        if (
-            self.on_ground
-            and now - self.last_jump >= self.jump_cooldown
-        ):
+        if self.on_ground and now - self.last_jump >= self.jump_cooldown:
             self.velocity_y = self.jump_speed
             self.on_ground = False
             self.last_jump = now
 
     def find_pickup(self, pickups):
-        available = [
-            pickup for pickup in pickups
-            if pickup.alive
-        ]
+        available = [pickup for pickup in pickups if pickup.is_alive]
 
         if not available or self.hp >= self.max_hp:
             return None
 
         return min(
-            available,
-            key=lambda pickup: abs(
-                pickup.rect.centerx - self.rect.centerx
-            )
+            available, key=lambda pickup: abs(pickup.rect.centerx - self.rect.centerx)
         )
 
     def teleport_to_player(self, player, obstacles):
-        distance = abs(
-            player.rect.centerx - self.rect.centerx
-        )
+        distance = abs(player.rect.centerx - self.rect.centerx)
 
         if distance <= self.teleport_distance:
             return
@@ -129,7 +113,7 @@ class Companion:
                 player.rect.left - self.rect.width - 25,
                 player.rect.right + 25,
                 player.rect.left - self.rect.width - 65,
-                player.rect.right + 65
+                player.rect.right + 65,
             ]
         else:
             self.direction = -1
@@ -137,7 +121,7 @@ class Companion:
                 player.rect.right + 25,
                 player.rect.left - self.rect.width - 25,
                 player.rect.right + 65,
-                player.rect.left - self.rect.width - 65
+                player.rect.left - self.rect.width - 65,
             ]
 
         target_y = player.rect.bottom - self.rect.height
@@ -147,7 +131,7 @@ class Companion:
                 max(0, min(x, WORLD_WIDTH - self.rect.width)),
                 target_y,
                 self.rect.width,
-                self.rect.height
+                self.rect.height,
             )
 
             blocked = False
@@ -156,7 +140,7 @@ class Companion:
                 blocked = True
 
             for obstacle in obstacles:
-                if not obstacle.alive:
+                if not obstacle.is_alive:
                     continue
 
                 if candidate.colliderect(obstacle.rect):
@@ -174,8 +158,8 @@ class Companion:
             0,
             min(
                 player.rect.centerx - self.rect.width // 2,
-                WORLD_WIDTH - self.rect.width
-            )
+                WORLD_WIDTH - self.rect.width,
+            ),
         )
 
         self.rect.bottom = GROUND_Y
@@ -185,7 +169,7 @@ class Companion:
 
     def get_player_platform(self, player, obstacles):
         for obstacle in obstacles:
-            if not obstacle.alive or obstacle.kind != "platform":
+            if not obstacle.is_alive or obstacle.kind != "platform":
                 continue
 
             if (
@@ -206,15 +190,9 @@ class Companion:
         target_pickup = self.find_pickup(pickups)
 
         if target_pickup:
-            target_x = (
-                target_pickup.rect.centerx
-                - self.rect.width // 2
-            )
+            target_x = target_pickup.rect.centerx - self.rect.width // 2
         else:
-            target_x = (
-                player.rect.x
-                - player.direction * (self.index + 1) * 48
-            )
+            target_x = player.rect.x - player.direction * (self.index + 1) * 48
 
         dx = target_x - self.rect.x
 
@@ -225,27 +203,17 @@ class Companion:
             dx = 0
             self.moving = False
 
-        distance_from_player = abs(
-            player.rect.centerx - self.rect.centerx
-        )
+        distance_from_player = abs(player.rect.centerx - self.rect.centerx)
 
-        current_speed = (
-            self.catchup_speed
-            if distance_from_player > 250
-            else self.speed
-        )
+        current_speed = self.catchup_speed if distance_from_player > 250 else self.speed
 
-        player_platform = self.get_player_platform(
-            player,
-            obstacles
-        )
+        player_platform = self.get_player_platform(player, obstacles)
 
         if player_platform and self.on_ground:
             platform = player_platform.rect
 
             target_is_on_platform = (
-                target_x + self.rect.width > platform.left
-                and target_x < platform.right
+                target_x + self.rect.width > platform.left and target_x < platform.right
             )
 
             close_to_platform = (
@@ -274,7 +242,7 @@ class Companion:
             blocked = False
 
             for obstacle in obstacles:
-                if not obstacle.alive or obstacle.is_hazard:
+                if not obstacle.is_alive or obstacle.is_hazard:
                     continue
 
                 if obstacle.kind == "platform":
@@ -291,7 +259,7 @@ class Companion:
 
         if self.on_ground:
             for obstacle in obstacles:
-                if not obstacle.alive or not obstacle.is_hazard:
+                if not obstacle.is_alive or not obstacle.is_hazard:
                     continue
 
                 hazard_probe = self.rect.copy()
@@ -305,10 +273,7 @@ class Companion:
                     break
 
         self.velocity_y += GRAVITY
-        self.velocity_y = min(
-            self.velocity_y,
-            MAX_FALL_SPEED
-        )
+        self.velocity_y = min(self.velocity_y, MAX_FALL_SPEED)
 
         self.rect.y += int(self.velocity_y)
         self.on_ground = False
@@ -319,7 +284,7 @@ class Companion:
             self.on_ground = True
 
         for obstacle in obstacles:
-            if not obstacle.alive or obstacle.is_hazard:
+            if not obstacle.is_alive or obstacle.is_hazard:
                 continue
 
             rect = obstacle.rect
@@ -336,24 +301,18 @@ class Companion:
                 self.velocity_y = 0
                 self.on_ground = True
 
-            elif (
-                self.velocity_y < 0
-                and old_rect.top >= rect.bottom
-            ):
+            elif self.velocity_y < 0 and old_rect.top >= rect.bottom:
                 self.rect.top = rect.bottom
                 self.velocity_y = 0
 
         for obstacle in obstacles:
-            if not obstacle.alive or not obstacle.is_hazard:
+            if not obstacle.is_alive or not obstacle.is_hazard:
                 continue
 
             if self.rect.colliderect(obstacle.rect):
                 self.take_damage(1, now)
 
-        self.rect.x = max(
-            0,
-            min(self.rect.x, WORLD_WIDTH - self.rect.width)
-        )
+        self.rect.x = max(0, min(self.rect.x, WORLD_WIDTH - self.rect.width))
 
         if self.animation:
             self.animation.update(self.moving)
@@ -367,35 +326,22 @@ class Companion:
 
         self.regenerate(now)
 
-        self.update_movement(
-            player,
-            obstacles,
-            now,
-            pickups
-        )
+        self.update_movement(player, obstacles, now, pickups)
 
         for pickup in pickups:
             pickup.collect(self)
 
-        alive_enemies = [
-            enemy for enemy in enemies
-            if enemy.alive
-        ]
+        alive_enemies = [enemy for enemy in enemies if enemy.is_alive]
 
         if not alive_enemies:
             self.attack_target = None
             return
 
         target = min(
-            alive_enemies,
-            key=lambda enemy: abs(
-                enemy.rect.centerx - self.rect.centerx
-            )
+            alive_enemies, key=lambda enemy: abs(enemy.rect.centerx - self.rect.centerx)
         )
 
-        distance = abs(
-            target.rect.centerx - self.rect.centerx
-        )
+        distance = abs(target.rect.centerx - self.rect.centerx)
 
         if distance <= self.attack_range:
             if now - self.last_attack >= self.attack_cooldown:
@@ -412,21 +358,12 @@ class Companion:
         bar_x = x - width // 2
         bar_y = y - 24
 
-        pygame.draw.rect(
-            screen,
-            (30, 30, 30),
-            (bar_x, bar_y, width, height)
-        )
+        pygame.draw.rect(screen, (30, 30, 30), (bar_x, bar_y, width, height))
 
         pygame.draw.rect(
             screen,
             (65, 205, 90),
-            (
-                bar_x,
-                bar_y,
-                int(width * self.hp / self.max_hp),
-                height
-            )
+            (bar_x, bar_y, int(width * self.hp / self.max_hp), height),
         )
 
     def draw(self, screen, camera_x):
@@ -439,61 +376,28 @@ class Companion:
             target_x = self.attack_target[0] - camera_x
             target_y = self.attack_target[1]
 
-            beam_color = (
-                (255, 120, 170)
-                if self.index == 1
-                else (100, 190, 255)
-            )
+            beam_color = (255, 120, 170) if self.index == 1 else (100, 190, 255)
 
-            pygame.draw.line(
-                screen,
-                beam_color,
-                (x, y + 30),
-                (target_x, target_y),
-                4
-            )
+            pygame.draw.line(screen, beam_color, (x, y + 30), (target_x, target_y), 4)
 
-            pygame.draw.circle(
-                screen,
-                (235, 245, 255),
-                (target_x, target_y),
-                6
-            )
+            pygame.draw.circle(screen, (235, 245, 255), (target_x, target_y), 6)
 
         if self.animation:
             image = self.animation.get_image(self.moving)
 
             if self.direction == -1:
-                image = pygame.transform.flip(
-                    image, True, False
-                )
+                image = pygame.transform.flip(image, True, False)
 
             screen.blit(
                 image,
-                (
-                    x - image.get_width() // 2,
-                    self.rect.bottom - image.get_height()
-                )
+                (x - image.get_width() // 2, self.rect.bottom - image.get_height()),
             )
 
         else:
-            pygame.draw.ellipse(
-                screen,
-                self.color,
-                (x - 19, y + 23, 38, 38)
-            )
+            pygame.draw.ellipse(screen, self.color, (x - 19, y + 23, 38, 38))
 
-            pygame.draw.circle(
-                screen,
-                (235, 195, 165),
-                (x, y + 12),
-                15
-            )
+            pygame.draw.circle(screen, (235, 195, 165), (x, y + 12), 15)
 
-            pygame.draw.rect(
-                screen,
-                self.color,
-                (x - 15, y + 38, 30, 20)
-            )
+            pygame.draw.rect(screen, self.color, (x - 15, y + 38, 30, 20))
 
         self.draw_health(screen, x, y)

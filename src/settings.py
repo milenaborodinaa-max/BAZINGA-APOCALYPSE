@@ -3,7 +3,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent
 ASSETS_DIR = BASE_DIR / "assets"
 IMAGES_DIR = ASSETS_DIR / "images"
-SOUNDS_DIR = ASSETS_DIR / "sounds"
+SOUNDS_DIR = ASSETS_DIR / "sound"
 FONTS_DIR = ASSETS_DIR / "fonts"
 FONT_PATH = FONTS_DIR / "PressStart2P-Regular.ttf"
 MENU_FONT_PATH = FONTS_DIR / "Silkscreen-Regular.ttf"
@@ -63,9 +63,4 @@ RED = (205, 55, 55)
 GREEN = (75, 190, 95)
 YELLOW = (245, 205, 75)
 
-COMPANION_COLORS = [
-    (90, 130, 190),
-    (210, 125, 155),
-    (190, 130, 65),
-    (135, 100, 175)
-]
+COMPANION_COLORS = [(90, 130, 190), (210, 125, 155), (190, 130, 65), (135, 100, 175)]
