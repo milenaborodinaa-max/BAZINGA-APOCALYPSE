@@ -444,6 +444,10 @@
    'C:\\Users\\milen\\OneDrive\\Рабочий стол\\bazinga '
    'apocalypse\\src\\settings.py',
    'PYMODULE'),
+  ('src.state_manager',
+   'C:\\Users\\milen\\OneDrive\\Рабочий стол\\bazinga '
+   'apocalypse\\src\\state_manager.py',
+   'PYMODULE'),
   ('src.weapon',
    'C:\\Users\\milen\\OneDrive\\Рабочий стол\\bazinga '
    'apocalypse\\src\\weapon.py',
